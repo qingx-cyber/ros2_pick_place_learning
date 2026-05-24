@@ -21,13 +21,14 @@ find_package(ament_cmake REQUIRED)
 # further dependencies manually.
 # find_package(<dependency> REQUIRED)
 install(
-  DIRECTORY launch config scripts
+  DIRECTORY launch config scripts piper_pick_place/launch
   DESTINATION share/${PROJECT_NAME}
 )
 install(
   PROGRAMS 
     scripts/joint8_ctrl.py
     scripts/MultiPoints1.py
+    piper_pick_place/scripts/fixed_point_pick_place.py
 
   DESTINATION lib/${PROJECT_NAME}
 )

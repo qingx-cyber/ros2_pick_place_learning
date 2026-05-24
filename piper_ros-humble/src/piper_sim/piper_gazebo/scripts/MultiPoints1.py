@@ -39,27 +39,44 @@ class MultiPointClient1(Node):
 
         self._action_client.wait_for_server()
         self.get_logger().info('正在发送轨迹并监听反馈。。。')
-        return self._action_client.send_goal_async(goal_msg, feedback_callback=self.feedback_callback)
+
+        future = self._action_client.send_goal_async(
+            goal_msg,
+            feedback_callback=self.feedback_callback
+        )
+        future.add_done_callback(self.goal_response_callback)
+
+    def goal_response_callback(self, future):
+        goal_handle = future.result()
+        if not goal_handle.accepted:
+            self.get_logger().info('Goal 被拒绝')
+            return
+        self.get_logger().info('Goal已接受，等待执行完成。。。')
+
+        result_future = goal_handle.get_result_async()
+        result_future.add_done_callback(self.result_callback)
 
     def feedback_callback(self, feedback_msg):
         feedback = feedback_msg.feedback
         self.get_logger().info('---实时位置反馈 ---')
         self.get_logger().info(f'实际位置Actual:{feedback.actual.positions}')
         self.get_logger().info(f'期望位置Desired:{feedback.desired.positions}')
-        self.get_logger().info(f'位置误差Error:{feedback.error.postions}')
+        self.get_logger().info(f'位置误差Error:{feedback.error.positions}')
+
+    def result_callback(self, future):
+        result = future.result().result
+        status = future.result().status
+
+        self.get_logger().info(f'轨迹执行完成，status={status}')
+        rclpy.shutdown()
 
 def main(args = None):
     rclpy.init(args=args)
     action_client = MultiPointClient1()
-    future = action_client.send_goal()
-    rclpy.spin_until_future_complete(action_client, future)
     action_client.get_logger().info('任务已下发')
-    try:
-        rclpy.spin(action_client)
-    except KeyboardInterrupt:
-        pass
-    action_client.destory_node()
-    rclpy.shutdown()
+    action_client.send_goal()
+    rclpy.spin(action_client)
+    action_client.destroy_node()
 if __name__ == '__main__':
     main()
 
